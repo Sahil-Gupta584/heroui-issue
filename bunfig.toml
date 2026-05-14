@@ -1,0 +1,7 @@
+[install]
+# Prevent installation of packages less than 7 days old (604800 seconds)
+minimumReleaseAge = 604800
+
+# Block exotic/remote dependencies (git URLs, github: protocol, etc.)
+# Prevents supply-chain attacks via remote git references
+blockExoticSubdeps = true

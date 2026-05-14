@@ -1,0 +1,103 @@
+# ---------------------------------------------------------------------------
+# Secrets — never commit
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.build.example
+
+# Terraform tfvars
+!terraform/environments/*/terraform.tfvars
+
+# ---------------------------------------------------------------------------
+# Environment state
+# ---------------------------------------------------------------------------
+.current-env
+
+# ---------------------------------------------------------------------------
+# Backups
+# ---------------------------------------------------------------------------
+backups/
+
+# ---------------------------------------------------------------------------
+# Terraform
+# ---------------------------------------------------------------------------
+**/.terraform/
+**/.terraform.lock.hcl
+terraform/.build/
+terraform/modules/*/.build
+terraform/environments/*/.terraform/
+*.tfstate
+*.tfstate.backup
+tfplan
+*.tfplan
+
+# ---------------------------------------------------------------------------
+# Python (vera-ai-backend)
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+*.so
+.Python
+pip-log.txt
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+venv/
+.venv/
+
+# ---------------------------------------------------------------------------
+# Node / frontend (vera-ai-frontend)
+# ---------------------------------------------------------------------------
+node_modules/
+.output/
+.nitro/
+.tanstack/
+.wrangler/
+dist/
+dist-ssr/
+
+# ---------------------------------------------------------------------------
+# AWS / build artifacts
+# ---------------------------------------------------------------------------
+*.zip
+
+# ---------------------------------------------------------------------------
+# IDEs & OS
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+vera-datagrip/
+.claude/
+context.md
+.backups/
+.conductor/
+analytics_pipeline_development/
+.snapshots/
+.playwright-mcp/
+.agents/
+skills-lock.json
+.audit/
+.codex/
+.kb/
+
+.vite/
+.turbo/
+tree-*
+
+# mutagen - for remote file syncing
+mutagen.yml
+mutagen.yml.lock

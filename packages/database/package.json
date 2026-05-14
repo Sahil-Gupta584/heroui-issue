@@ -1,0 +1,30 @@
+{
+  "name": "@repo/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./package.json": "./package.json",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "build": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:pull": "prisma db pull",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio",
+    "db:seed": "tsx scripts/seed-permissions.ts"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.2.0",
+    "@prisma/client": "7.4.2",
+    "pg": "8.19.0"
+  },
+  "devDependencies": {
+    "dotenv": "17.3.1",
+    "prisma": "7.7.0",
+    "tsx": "4.20.6",
+    "typescript": "5.7.2"
+  }
+}

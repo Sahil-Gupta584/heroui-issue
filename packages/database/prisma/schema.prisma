@@ -1,0 +1,492 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model tenant {
+  id                 Int                  @id @default(autoincrement())
+  domain             String
+  name               String
+  active             Boolean
+  createdAt          DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime             @default(now()) @db.Timestamptz(6)
+  industry           Industry
+  primary_use_case   PrimaryUseCase
+  timezone           String
+  credit_rate        Int                  @default(1)
+  credits            Int                  @default(0)
+  pii_masking        Boolean              @default(false)
+  prefs              Json                 @default("{}")
+  agentMetrics       agent_metrics[]
+  tenantAuditLogs    tenant_audit_log[]
+  calls              call[]
+  call_comments      call_comment[]
+  creditTransactions credit_transaction[]
+  knowledgeFiles     knowledge_file[]
+  roles              tenant_role[]
+  rules              rule[]
+  metrics            tenant_metrics[]
+  tenant_prompt      tenant_prompt[]
+  users              user[]
+  teams              tenant_team[]
+}
+
+model tenant_team {
+  id            Int      @id @default(autoincrement())
+  tenantId      Int
+  name          String
+  description   String?
+  color         String   @default("000000")
+  defaultRoleId Int?
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+
+  tenant      tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  defaultRole tenant_role? @relation(fields: [defaultRoleId], references: [id], onDelete: SetNull)
+  users       user[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model tenant_role {
+  id                  Int      @id @default(autoincrement())
+  tenantId            Int
+  name                String
+  description         String?
+  authority_rank      Int?
+  perms_conversations BigInt   @default(0)
+  perms_organisation  BigInt   @default(0)
+  perms_documents     BigInt   @default(0)
+  perms_rubrics       BigInt   @default(0)
+  isSystem            Boolean  @default(false)
+  createdAt           DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(6)
+
+  tenant          tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  users           user[]
+  defaultForTeams tenant_team[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model permission_registry {
+  group_name             String   @db.Text
+  permission             String   @db.Text
+  column_name            String   @db.Text
+  bit_index              Int
+  permission_title       String   @db.Text
+  permission_description String   @db.Text
+  visible                Boolean  @default(true)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([group_name, permission])
+  @@unique([column_name, bit_index])
+  @@map("permission_registry")
+}
+
+model tenant_metrics {
+  tenant_id                        Int
+  date                             DateTime @db.Date
+  green_flag_rate_numerator        Int
+  green_flag_rate_denominator      Int
+  unanswered_questions_numerator   Int
+  unanswered_questions_denominator Int
+  compliance_rate_numerator        Int
+  compliance_rate_denominator      Int
+  resolution_rate_numerator        Int
+  resolution_rate_denominator      Int
+  tenant                           tenant   @relation(fields: [tenant_id], references: [id])
+
+  @@id([tenant_id, date])
+  @@index([tenant_id, date(sort: Desc)])
+}
+
+model agent_metrics {
+  tenant_id             Int
+  date                  DateTime @db.Date
+  quality_score         Int
+  risk_rate_numerator   Int
+  risk_rate_denominator Int
+  agent_id              Int
+  agent                 user     @relation(fields: [agent_id], references: [id])
+  tenant                tenant   @relation(fields: [tenant_id], references: [id])
+
+  @@id([tenant_id, agent_id, date])
+  @@index([tenant_id, agent_id, date(sort: Desc)])
+}
+
+model call {
+  tenant_id     Int
+  call_id       Int
+  recording_url String
+  duration      Int
+  timestamp     DateTime
+  status        CallStatus     @default(pending)
+  retry_count   Int            @default(0)
+  error_message String?
+  created_at    DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime       @default(now()) @db.Timestamptz(6)
+  source        CallSource
+  flagged       Boolean        @default(false)
+  creator_id    Int?
+  agent_id      Int
+  agent         user           @relation("call_agent", fields: [agent_id], references: [id])
+  creator       user?          @relation("call_creator", fields: [creator_id], references: [id])
+  tenant        tenant         @relation(fields: [tenant_id], references: [id])
+  comments      call_comment[]
+
+  @@id([tenant_id, call_id])
+  @@index([tenant_id, call_id(sort: Desc)])
+  @@index([timestamp(sort: Desc)])
+}
+
+model account {
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(6)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime  @default(now()) @db.Timestamptz(6)
+  userId                Int
+  id                    Int       @id @default(autoincrement())
+  old_id_backup         String?
+  user                  user      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+}
+
+model session {
+  expiresAt     DateTime @db.Timestamptz(6)
+  token         String   @unique
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @db.Timestamptz(6)
+  ipAddress     String?
+  userAgent     String?
+  userId        Int
+  id            Int      @id @default(autoincrement())
+  old_id_backup String?
+  user          user     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+}
+
+model user {
+  id            Int             @id @default(autoincrement())
+  name          String
+  email         String          @unique
+  emailVerified Boolean
+  roleId        Int?
+  teamId        Int?
+  isSuperAdmin  Boolean         @default(false)
+  image         String?
+  tenantId      Int?
+  createdAt     DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime        @default(now()) @db.Timestamptz(6)
+  role          UserRole        @default(admin)
+  account       account[]
+  call_comments call_comment[]
+  metrics       agent_metrics[]
+  agent_calls   call[]          @relation("call_agent")
+  created_calls call[]          @relation("call_creator")
+  session       session[]
+  tenant        tenant?         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenantRole    tenant_role?    @relation(fields: [roleId], references: [id], onUpdate: NoAction)
+  team          tenant_team?    @relation(fields: [teamId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+}
+
+model verification {
+  identifier String   @unique
+  value      String
+  expiresAt  DateTime @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @db.Timestamptz(6)
+  id         Int      @id @default(autoincrement())
+}
+
+model credit_transaction {
+  id        Int                   @id @default(autoincrement())
+  tenant_id Int
+  amount    Int
+  type      CreditTransactionType
+  reason    String?
+  createdAt DateTime              @default(now()) @db.Timestamptz(6)
+  admin_id  Int?
+  tenant    tenant                @relation(fields: [tenant_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([createdAt])
+}
+
+model knowledge_file {
+  id          Int                 @id @default(autoincrement())
+  tenant_id   Int
+  name        String
+  source_type KnowledgeSourceType
+  file_type   String?
+  file_size   Int?
+  status      ProcessingStatus    @default(pending)
+  s3_key      String?
+  createdAt   DateTime            @default(now()) @db.Timestamptz(6)
+  tenant      tenant              @relation(fields: [tenant_id], references: [id])
+
+  @@index([tenant_id])
+}
+
+model rule {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int
+  name        String
+  key         String
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @db.Timestamptz(6)
+  tenant      tenant   @relation(fields: [tenant_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([active])
+}
+
+model superadmin_log {
+  id          Int      @id @default(autoincrement())
+  admin_id    Int
+  action      String
+  target_type String
+  target_id   String?
+  details     String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([admin_id])
+  @@index([createdAt])
+  @@index([target_type, target_id])
+}
+
+model tenant_audit_log {
+  id          Int                   @id @default(autoincrement())
+  tenant_id   Int
+  actor_id    String
+  actor_role  AuditActorRole
+  action      TenantAuditAction
+  target_type TenantAuditTargetType
+  target_id   String?
+  details     Json?
+  ip_address  String?
+  is_visible  Boolean               @default(true)
+  created_at  DateTime              @default(now()) @db.Timestamptz(6)
+
+  tenant tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([actor_id])
+  @@index([action])
+  @@index([created_at])
+  @@index([target_type, target_id])
+}
+
+model tenant_prompt {
+  id            Int      @id @default(autoincrement())
+  tenant_id     Int
+  system_prompt String
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+  tenant        tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+}
+
+model deletion_request {
+  id           Int            @id @default(autoincrement())
+  status       DeletionStatus @default(pending)
+  tenant_id    Int
+  requested_by Int
+  executed_at  DateTime?      @db.Timestamptz(6)
+  cancelled_at DateTime?      @db.Timestamptz(6)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(6)
+
+  @@index([tenant_id, status])
+  @@index([status])
+  @@index([requested_by])
+}
+
+model call_comment {
+  comment_id  Int      @id @default(autoincrement())
+  tenant_id   Int
+  call_id     Int
+  author_id   Int?
+  author_name String
+  content     String
+  edited      Boolean  @default(false)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  call   call   @relation(fields: [tenant_id, call_id], references: [tenant_id, call_id], onDelete: Cascade)
+  tenant tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  author user?  @relation(fields: [author_id], references: [id], onDelete: SetNull)
+
+  @@index([tenant_id, call_id, created_at(sort: Desc)])
+  @@index([tenant_id])
+}
+
+enum DataExportStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+model data_export_job {
+  id              Int              @id @default(autoincrement())
+  tenant_id       Int
+  created_at      DateTime         @default(now()) @db.Timestamptz(6)
+  duration        Int              @default(-1)
+  file_size_bytes BigInt?
+  s3_key          String?
+  status          DataExportStatus @default(pending)
+  error_message   String?
+
+  @@index([tenant_id])
+  @@index([status])
+  @@index([created_at])
+}
+
+enum UserRole {
+  admin
+  supervisor
+  agent
+  super_admin
+}
+
+enum AuditActorRole {
+  super_admin
+  admin
+  supervisor
+  agent
+  system
+}
+
+enum TenantAuditAction {
+  user_created
+  user_updated
+  user_deleted
+  user_role_changed
+  call_uploaded
+  call_deleted
+  rule_created
+  rule_updated
+  rule_toggled
+  rule_deleted
+  knowledge_file_uploaded
+  knowledge_file_deleted
+  knowledge_file_moved
+  settings_updated
+  credits_consumed
+  credits_refunded
+  credits_added
+  credits_adjusted
+  audit_log_exported
+  tenant_deletion_request
+  cancel_tenant_deletion_request
+  tenant_deletion_executed
+  tenant_deletion_failed
+  data_export_requested
+  role_created
+  role_updated
+  role_deleted
+  role_assigned
+  team_created
+  team_updated
+  team_deleted
+  team_assigned
+}
+
+enum TenantAuditTargetType {
+  user
+  call
+  rule
+  knowledge_file
+  tenant
+  audit_log
+  role
+  team
+}
+
+enum CallSource {
+  google_meet
+  manual
+  teams
+  exotel
+  zoom
+}
+
+enum CallStatus {
+  pending
+  processing
+  retry
+  completed
+  failed
+  upload_expired
+}
+
+enum PrimaryUseCase {
+  sales
+  customer_support
+  operational_calls
+  all_of_the_above
+}
+
+enum Industry {
+  technology_software
+  e_commerce_retail
+  finance
+  healthcare
+  education
+  real_estate
+  telecommunication
+  manufacturing
+  professional_services
+  others
+}
+
+enum ProcessingStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+enum KnowledgeSourceType {
+  pdf
+  audio
+  video
+  text
+}
+
+enum CreditTransactionType {
+  deduction
+  top_up
+  refund
+  adjustment
+}
+
+enum DeletionScope {
+  user
+  tenant
+}
+
+enum DeletionStatus {
+  pending
+  cancelled
+  executed
+  failed
+}

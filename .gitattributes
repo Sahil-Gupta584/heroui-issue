@@ -1,0 +1,5 @@
+# Ensure shell scripts and Terraform files always use LF line endings
+*.tf        text eol=lf
+*.sh        text eol=lf
+*.py        text eol=lf
+*.tpl       text eol=lf
